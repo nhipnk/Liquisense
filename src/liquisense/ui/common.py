@@ -767,7 +767,19 @@ def _alpha(hex_color: str, alpha: float) -> str:
 # --------------------------------------------------------------------------
 # Xuất biểu đồ: CSV dữ liệu hoặc ảnh PNG
 # --------------------------------------------------------------------------
-PNG_READY = importlib.util.find_spec("kaleido") is not None
+def _find_chrome() -> str | None:
+    """Kaleido 1.x vẽ ảnh PNG bằng một trình duyệt Chrome/Chromium chạy ngầm. Có kaleido mà máy không có Chrome
+    (thường gặp trên máy chủ cloud) thì nút tải ảnh sẽ lỗi, nên kiểm tra trước."""
+    if importlib.util.find_spec("kaleido") is None:
+        return None
+    try:
+        from choreographer.browsers.chromium import Chromium
+        return Chromium.find_browser(skip_local=False)
+    except Exception:  # thư viện đổi API hoặc không dò được: coi như chưa sẵn sàng
+        return None
+
+
+PNG_READY = _find_chrome() is not None
 PDF_READY = all(importlib.util.find_spec(name) is not None for name in ("reportlab", "matplotlib"))
 
 
@@ -808,8 +820,10 @@ def show_chart(fig: go.Figure, data: pd.DataFrame, name: str, t: dict[str, objec
         else:
             st.button("Ảnh biểu đồ (PNG)", icon=":material/image:", key=f"png_{key}", width="stretch",
                       disabled=True)
-            st.caption("Cần cài thư viện kaleido (pip install kaleido). Tạm thời có thể rê chuột lên biểu đồ "
-                       "và bấm biểu tượng máy ảnh ở góc phải để tải ảnh.")
+            st.caption("Máy chạy app chưa có trình duyệt Chrome/Chromium mà thư viện kaleido cần để xuất ảnh. "
+                       "Cách nhanh: rê chuột lên biểu đồ và bấm biểu tượng máy ảnh ở góc phải để tải ảnh PNG "
+                       "(chạy ngay trên trình duyệt của bạn). Trên máy cá nhân có thể cài bằng lệnh "
+                       "plotly_get_chrome -y rồi mở lại app.")
 
 
 # --------------------------------------------------------------------------
